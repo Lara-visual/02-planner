@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Новая задача' if mode == 'new' else 'Редактирование задачи' }} — Фокус{% endblock %}
+{% block topbar %}Задачи{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">{{ 'Новая задача' if mode == 'new' else 'Редактирование' }}</p>
+      <h1>{{ 'Что нужно сделать?' if mode == 'new' else 'Изменить задачу' }}</h1>
+      <p class="subtitle">Срок и приоритет помогают боту и рекомендациям расставлять дела по важности.</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-ghost" href="{{ url_for('main.tasks', view='board') }}">← К задачам</a>
+    </div>
+  </div>
+
+  <div class="form-layout">
+    <section class="panel">
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-grid">
+          <div class="field field-full">
+            <label for="title">Название</label>
+            <input id="title" name="title" type="text" required minlength="2" maxlength="255"
+                   placeholder="Например, подготовить макет лендинга" value="{{ form.title }}" autofocus>
+          </div>
+
+          <div class="field field-full">
+            <label for="description">Описание <span class="hint">(необязательно)</span></label>
+            <textarea id="description" name="description" maxlength="4000" rows="4"
+                      placeholder="Что именно нужно сделать, где материалы, на что обратить внимание">{{ form.description }}</textarea>
+          </div>
+
+          <div class="field">
+            <label for="project">Проект</label>
+            <select id="project" name="project">
+              <option value="">Без проекта</option>
+              {% for project in projects %}
+                <option value="{{ project.id }}" {{ 'selected' if form.project == project.id|string }}>{{ project.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="status">Статус</label>
+            <select id="status" name="status">
+              {% for value in ['todo', 'doing', 'done'] %}
+                <option value="{{ value }}" {{ 'selected' if form.status == value }}>{{ value|status_ru }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="priority">Приоритет</label>
+            <select id="priority" name="priority">
+              {% for value in ['low', 'normal', 'high'] %}
+                <option value="{{ value }}" {{ 'selected' if form.priority == value }}>{{ value|priority_ru }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="due_date">Срок</label>
+            <input id="due_date" name="due_date" type="date" value="{{ form.due_date }}">
+            <span class="help">Без срока задача попадёт в «Ещё в работе».</span>
+          </div>
+
+          <div class="field">
+            <label for="reminder_time">Напоминание, время</label>
+            <input id="reminder_time" name="reminder_time" type="time" value="{{ form.reminder_time }}">
+            <span class="help">В MVP время подсвечивается, а озвучить задачу можно кнопкой динамика.</span>
+          </div>
+
+          <div class="field">
+            <label>Быстрые сроки</label>
+            <div class="quick-dates">
+              <button class="chip" type="button" data-set-due="{{ today.isoformat() }}">Сегодня</button>
+              <button class="chip" type="button" data-set-due="{{ tomorrow_date.isoformat() }}">Завтра</button>
+              <button class="chip" type="button" data-set-due="">Без срока</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">
+            {{ 'Добавить задачу' if mode == 'new' else 'Сохранить изменения' }}
+          </button>
+          <a class="btn btn-ghost" href="{{ url_for('main.tasks', view='board') }}">Отмена</a>
+        </div>
+      </form>
+    </section>
+
+    <aside class="form-aside">
+      <section class="panel hint-panel">
+        <h2>Как это работает</h2>
+        <ul class="tip-list">
+          <li><strong>Срок</strong> — задача на сегодня появится на главной, просроченная подсветится красным.</li>
+          <li><strong>Статус</strong> — «Надо», «В работе», «Готово». На канбане статус меняется перетаскиванием.</li>
+          <li><strong>Приоритет</strong> — высокий поднимает задачу выше в списке.</li>
+          <li><strong>Озвучивание</strong> — кнопка динамика читает задачу вслух через Web Speech API.</li>
+        </ul>
+      </section>
+
+      {% if mode == 'edit' and task %}
+        <section class="panel danger-panel">
+          <h2>Удаление</h2>
+          <p class="hint">Задача исчезнет из списков и статистики. Действие необратимо.</p>
+          <form method="post" action="{{ url_for('main.task_delete', task_id=task.id) }}"
+                data-confirm="Удалить задачу «{{ task.title }}»?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-danger btn-block" type="submit">Удалить задачу</button>
+          </form>
+        </section>
+
+        <section class="panel meta-panel">
+          <h2>Информация</h2>
+          <dl class="meta-list">
+            <div><dt>Создана</dt><dd>{{ task.created_at|dt('%d.%m.%Y %H:%M') }}</dd></div>
+            <div><dt>Выполнена</dt><dd>{{ task.completed_at|dt('%d.%m.%Y %H:%M') if task.completed_at else '—' }}</dd></div>
+            <div><dt>Проект</dt><dd>{{ task.project.name if task.project else 'Без проекта' }}</dd></div>
+          </dl>
+        </section>
+      {% endif %}
+    </aside>
+  </div>
+{% endblock %}

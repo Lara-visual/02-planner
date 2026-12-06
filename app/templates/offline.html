@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6366f1">
+  <title>Нет соединения — Фокус</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="offline-body">
+  <main class="offline-card">
+    <div class="offline-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 8.8A16 16 0 0 1 22 8.8"/><path d="M5 12.8a11 11 0 0 1 14 0"/><path d="M8.5 16.6a6 6 0 0 1 7 0"/><path d="M12 20h.01" stroke-width="2.6" stroke-linecap="round"/></svg>
+    </div>
+    <h1>Нет соединения</h1>
+    <p>Интернет пропал, но «Фокус» уже сохранён на устройстве. Проверьте сеть и попробуйте снова — данные не потеряются.</p>
+    <a class="btn btn-primary" href="/">Попробовать снова</a>
+    <p class="offline-hint">Открытые ранее страницы доступны из кэша.</p>
+  </main>
+</body>
+</html>

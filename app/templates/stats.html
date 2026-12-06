@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Статистика — Фокус{% endblock %}
+{% block topbar %}Статистика{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Аналитика</p>
+      <h1>Статистика</h1>
+      <p class="subtitle">Как задачи и состояние влияют друг на друга за последние 14 дней.</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-ghost" href="{{ url_for('main.mood') }}">Дневник настроения</a>
+      <a class="btn btn-primary" href="{{ url_for('main.task_new') }}">Добавить задачу</a>
+    </div>
+  </div>
+
+  <div class="stat-grid">
+    <div class="card stat-card">
+      <div class="stat-label">Выполнено всего</div>
+      <div class="stat-value">{{ done_total }}</div>
+      <div class="stat-note">{{ done_total|plural('задача', 'задачи', 'задач') }} закрыто</div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-label">За 7 дней</div>
+      <div class="stat-value">{{ done_week }}</div>
+      <div class="stat-note">выполнено за неделю</div>
+    </div>
+    <div class="card stat-card stat-mood">
+      <div class="stat-label">Среднее настроение</div>
+      <div class="stat-value">{{ avg_mood if avg_mood else '—' }}<small>/5</small></div>
+      <div class="stat-note">по {{ recorded_count }} отметкам</div>
+    </div>
+    <div class="card stat-card stat-stress">
+      <div class="stat-label">Средний стресс</div>
+      <div class="stat-value">{{ avg_stress if avg_stress else '—' }}<small>/5</small></div>
+      <div class="stat-note">чем ниже, тем спокойнее</div>
+    </div>
+  </div>
+
+  <section class="panel chart-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Связь задач и настроения</h2>
+        <p class="hint">Столбики — выполненные задачи, линия — настроение</p>
+      </div>
+      <div class="chart-legend">
+        <span><i class="legend-bar"></i>Задачи</span>
+        <span><i class="legend-line"></i>Настроение</span>
+      </div>
+    </div>
+
+    <div class="chart-wrap">
+      <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="Совместный график выполненных задач и настроения">
+        {% for level in [0, 1, 2, 3, 4] %}
+          <line class="chart-grid" x1="{{ chart.left }}" y1="{{ chart.top + (chart.plot_bottom - chart.top) * level / 4 }}"
+                x2="{{ chart.width - chart.right }}" y2="{{ chart.top + (chart.plot_bottom - chart.top) * level / 4 }}"/>
+        {% endfor %}
+        <text class="chart-y" x="{{ chart.left - 6 }}" y="{{ chart.top + 4 }}" text-anchor="end">{{ chart.max_done }}</text>
+        <text class="chart-y" x="{{ chart.left - 6 }}" y="{{ chart.plot_bottom + 4 }}" text-anchor="end">0</text>
+
+        {% for bar in chart.bars %}
+          <g>
+            <rect class="chart-bar {{ 'is-today' if bar.is_today }}" x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.w }}" height="{{ bar.h }}" rx="4">
+              <title>{{ bar.label }}: {{ bar.done }} выполнено</title>
+            </rect>
+            {% if loop.index0 % 2 == 0 or bar.is_today %}
+              <text class="chart-x {{ 'is-today' if bar.is_today }}" x="{{ bar.x + bar.w / 2 }}" y="{{ chart.plot_bottom + 18 }}" text-anchor="middle">{{ bar.label }}</text>
+            {% endif %}
+          </g>
+        {% endfor %}
+
+        {% if chart.line %}
+          <polyline class="chart-line" points="{{ chart.line }}"/>
+          {% for dot in chart.dots %}
+            <circle class="chart-dot" cx="{{ dot.x }}" cy="{{ dot.y }}" r="4">
+              <title>{{ dot.label }}: настроение {{ dot.mood }}/5</title>
+            </circle>
+          {% endfor %}
+        {% endif %}
+      </svg>
+    </div>
+    <p class="hint chart-empty">Данные обновляются автоматически: выполненные задачи и отметки настроения за 14 дней.</p>
+  </section>
+
+  <div class="stats-grid">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Прогресс по проектам</h2>
+          <p class="hint">Сколько задач закрыто в каждом проекте</p>
+        </div>
+      </div>
+
+      {% if by_project %}
+        <div class="project-progress">
+          {% for project in by_project %}
+            <div class="project-progress-row">
+              <div class="project-progress-top">
+                <span class="project-chip"><i style="background: {{ project.color }}"></i>{{ project.name }}</span>
+                <span class="project-progress-count">{{ project.done }}/{{ project.total }}</span>
+              </div>
+              <div class="bar-track"><span style="width: {{ project.pct }}%; background: {{ project.color }}"></span></div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="hint">Проектов пока нет.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Открытые по приоритету</h2>
+          <p class="hint">Что требует внимания в первую очередь</p>
+        </div>
+      </div>
+
+      <div class="priority-stats">
+        {% for key in ['high', 'normal', 'low'] %}
+          <div class="priority-stat">
+            <span class="priority-dot p-{{ key }}"></span>
+            <span class="priority-stat-name">{{ key|priority_ru }}</span>
+            <strong>{{ by_priority[key] }}</strong>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="insight">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1 1 1.7V16h5v-.4c0-.7.4-1.3 1-1.7A6 6 0 0 0 12 3Z"/></svg>
+        <p>
+          {% if avg_mood and avg_mood <= 2.5 %}
+            Настроение ниже среднего. Попробуйте сократить план до 3 задач и добавить паузы.
+          {% elif avg_stress and avg_stress >= 4 %}
+            Стресс высокий. Перенесите часть задач и оставьте время на восстановление.
+          {% elif done_week >= 5 %}
+            Хороший темп: за неделю закрыто {{ done_week }} {{ done_week|plural('задача', 'задачи', 'задач') }}. Не забывайте про отдых.
+          {% else %}
+            Пока данных немного. Отмечайте настроение и закрывайте задачи — появится динамика.
+          {% endif %}
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Последние 14 дней</h2>
+        <p class="hint">Задачи, настроение и стресс по дням</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Дата</th>
+            <th>День</th>
+            <th class="num">Выполнено</th>
+            <th class="num">Настроение</th>
+            <th class="num">Стресс</th>
+            <th>Заметка</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in series|reverse %}
+            <tr class="{{ 'is-today-row' if item.is_today }}">
+              <td class="date-cell">{{ item.label }}{% if item.is_today %} · сегодня{% endif %}</td>
+              <td>{{ item.weekday }}</td>
+              <td class="num">{{ item.done }}</td>
+              <td class="num">{{ item.mood|mood_face if item.mood else '—' }} {{ item.mood or '' }}</td>
+              <td class="num">{{ item.stress or '—' }}</td>
+              <td class="note-cell">{{ item.note or '—' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

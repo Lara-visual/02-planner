@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% from "_macros.html" import task_row, task_card %}
+{% block title %}Задачи — Фокус{% endblock %}
+{% block topbar %}Задачи{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Планирование</p>
+      <h1>Задачи</h1>
+      <p class="subtitle">Всего {{ tasks|length }} · в работе {{ columns.doing|length }} · готово {{ columns.done|length }}</p>
+    </div>
+    <div class="head-actions">
+      <div class="segmented">
+        <a class="segment {{ 'is-active' if view == 'board' }}" href="{{ url_for('main.tasks', view='board', **filters) }}">Канбан</a>
+        <a class="segment {{ 'is-active' if view == 'list' }}" href="{{ url_for('main.tasks', view='list', **filters) }}">Список</a>
+      </div>
+      <a class="btn btn-primary" href="{{ url_for('main.task_new') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        Задача
+      </a>
+    </div>
+  </div>
+
+  <form class="panel filter-panel" method="get" action="{{ url_for('main.tasks') }}">
+    <input type="hidden" name="view" value="{{ view }}">
+    <div class="filter-bar">
+      <div class="field filter-search">
+        <label for="q">Поиск</label>
+        <input id="q" type="text" name="q" placeholder="Название или описание" value="{{ filters.q }}">
+      </div>
+      <div class="field">
+        <label for="project">Проект</label>
+        <select id="project" name="project">
+          <option value="">Все проекты</option>
+          {% for project in projects %}
+            <option value="{{ project.id }}" {{ 'selected' if filters.project == project.id|string }}>{{ project.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="priority">Приоритет</label>
+        <select id="priority" name="priority">
+          <option value="">Любой</option>
+          <option value="high" {{ 'selected' if filters.priority == 'high' }}>Высокий</option>
+          <option value="normal" {{ 'selected' if filters.priority == 'normal' }}>Обычный</option>
+          <option value="low" {{ 'selected' if filters.priority == 'low' }}>Низкий</option>
+        </select>
+      </div>
+      {% if view == 'list' %}
+        <div class="field">
+          <label for="status">Статус</label>
+          <select id="status" name="status">
+            <option value="">Все статусы</option>
+            <option value="todo" {{ 'selected' if filters.status == 'todo' }}>Надо</option>
+            <option value="doing" {{ 'selected' if filters.status == 'doing' }}>В работе</option>
+            <option value="done" {{ 'selected' if filters.status == 'done' }}>Готово</option>
+          </select>
+        </div>
+      {% endif %}
+      <div class="filter-actions">
+        <button class="btn btn-primary" type="submit">Применить</button>
+        <a class="btn btn-ghost" href="{{ url_for('main.tasks', view=view) }}">Сбросить</a>
+      </div>
+    </div>
+  </form>
+
+  {% if not tasks %}
+    <section class="panel">
+      <div class="empty">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+        </div>
+        <h3>Задач пока нет</h3>
+        <p>Создайте первую задачу или измените фильтры. Можно начать с одной небольшой.</p>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('main.task_new') }}">Добавить задачу</a>
+      </div>
+    </section>
+  {% elif view == 'board' %}
+    <div class="board" data-board>
+      {% for status in ['todo', 'doing', 'done'] %}
+        <section class="board-column" data-status="{{ status }}">
+          <header class="board-column-head">
+            <span class="board-dot dot-{{ status }}"></span>
+            <h2>{{ status_labels[status] }}</h2>
+            <span class="board-count" data-count="{{ status }}">{{ columns[status]|length }}</span>
+          </header>
+          <div class="board-dropzone" data-dropzone>
+            {% for task in columns[status] %}
+              {{ task_card(task, today) }}
+            {% endfor %}
+            <div class="board-placeholder">Перетащите задачу сюда</div>
+          </div>
+        </section>
+      {% endfor %}
+    </div>
+    <p class="drag-hint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01" stroke-width="2.6" stroke-linecap="round"/></svg>
+      Перетаскивайте карточки между колонками — статус сохранится автоматически.
+    </p>
+  {% else %}
+    <section class="panel tasks-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Список задач</h2>
+          <p class="hint">Нажмите на название, чтобы изменить задачу</p>
+        </div>
+        <span class="badge badge-soft">{{ tasks|length }}</span>
+      </div>
+      <div class="task-list">
+        {% for task in tasks %}{{ task_row(task, today) }}{% endfor %}
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/board.js', v='4') }}"></script>
+{% endblock %}

@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% from "_macros.html" import task_row, task_card %}
+{% block title %}Сегодня — Фокус{% endblock %}
+{% block topbar %}{{ day|ru_date }}{% endblock %}
+{% block content %}
+  <div class="page-head today-head">
+    <div>
+      <p class="eyebrow">{{ day|wd }} · {{ day|ru_date }}</p>
+      <h1>Ваш день</h1>
+      <p class="subtitle">Задачи, состояние и мягкая подсказка по нагрузке — всё на одном экране.</p>
+    </div>
+    <div class="head-actions">
+      <button class="btn btn-ghost" type="button" data-speak-list=".today-tasks .task-row-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M17 8a5 5 0 0 1 0 8"/><path d="M20 5a9 9 0 0 1 0 14"/></svg>
+        Озвучить план
+      </button>
+      <a class="btn btn-primary" href="{{ url_for('main.task_new', due=day.isoformat()) }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        Задача
+      </a>
+    </div>
+  </div>
+
+  <div class="today-grid">
+    <section class="panel progress-panel">
+      <div class="progress-ring" style="--pct: {{ progress.pct }}">
+        <div class="progress-ring-inner">
+          <strong>{{ progress.done }}<span>/{{ progress.total }}</span></strong>
+          <small>выполнено</small>
+        </div>
+      </div>
+      <div class="progress-copy">
+        <h2>
+          {% if progress.total == 0 %}План на день пока пуст
+          {% elif progress.done == progress.total %}Всё выполнено — отличная работа!
+          {% elif progress.done == 0 %}Начните с одной небольшой задачи
+          {% else %}Осталось {{ progress.left }} {{ progress.left|plural('задача', 'задачи', 'задач') }}{% endif %}
+        </h2>
+        <p>
+          {% if progress.total %}
+            Прогресс дня {{ progress.pct }}%. Задачи на сегодня — ниже.
+          {% else %}
+            Добавьте 2–3 задачи, чтобы день был понятным и не перегруженным.
+          {% endif %}
+        </p>
+        <a class="btn btn-soft btn-sm" href="{{ url_for('main.tasks', view='board') }}">Открыть канбан</a>
+      </div>
+    </section>
+
+    <section class="panel recommendation tone-{{ recommendation.tone }}">
+      <div class="recommendation-icon">
+        {% if recommendation.tone == 'good' %}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l2.4 5.2 5.6.7-4.2 3.9 1.1 5.6L12 15.7 7.1 18.4l1.1-5.6L4 8.9l5.6-.7L12 3Z"/></svg>
+        {% elif recommendation.tone == 'soft' %}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10Z"/></svg>
+        {% else %}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+        {% endif %}
+      </div>
+      <div>
+        <p class="eyebrow">Рекомендация на день</p>
+        <h2>{{ recommendation.title }}</h2>
+        <p>{{ recommendation.text }}</p>
+        {% if recommendation.entry %}
+          <div class="recommendation-meta">
+            <span>{{ recommendation.entry.mood|mood_face }} настроение {{ recommendation.entry.mood }}/5</span>
+            <span>стресс {{ recommendation.entry.stress }}/5</span>
+            {% if recommendation.entry.date != day %}<span>по отметке {{ recommendation.entry.date|dt }}</span>{% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <section class="panel mood-quick">
+    <div class="panel-head">
+      <div>
+        <h2>Как вы себя чувствуете?</h2>
+        <p class="hint">Одна отметка в день. Повторное сохранение обновит запись.</p>
+      </div>
+      <a class="hint link" href="{{ url_for('main.mood') }}">Дневник настроения →</a>
+    </div>
+
+    <form method="post" action="{{ url_for('main.mood') }}" class="mood-quick-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ url_for('main.today') }}">
+      <input type="hidden" name="date" value="{{ day.isoformat() }}">
+
+      <fieldset class="mood-fieldset">
+        <legend>Настроение</legend>
+        <div class="mood-scale">
+          {% for value in [1, 2, 3, 4, 5] %}
+            <label class="mood-choice">
+              <input type="radio" name="mood" value="{{ value }}" {{ 'checked' if (mood and mood.mood == value) or (not mood and value == 3) }}>
+              <span><b>{{ value|mood_face }}</b><em>{{ value }}</em></span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <fieldset class="mood-fieldset">
+        <legend>Стресс</legend>
+        <div class="stress-scale">
+          {% for value in [1, 2, 3, 4, 5] %}
+            <label class="stress-choice">
+              <input type="radio" name="stress" value="{{ value }}" {{ 'checked' if (mood and mood.stress == value) or (not mood and value == 3) }}>
+              <span>{{ value }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <div class="mood-quick-note">
+        <input type="text" name="note" maxlength="500" placeholder="Короткая заметка о дне (необязательно)" value="{{ mood.note if mood else '' }}">
+      </div>
+
+      <button class="btn btn-primary" type="submit">{{ 'Обновить отметку' if mood else 'Сохранить' }}</button>
+    </form>
+  </section>
+
+  {% if overdue %}
+    <section class="panel panel-warning">
+      <div class="panel-head">
+        <div>
+          <h2>Просроченные задачи</h2>
+          <p class="hint">Их стоит перенести или закрыть, чтобы они не давили.</p>
+        </div>
+        <span class="badge badge-danger">{{ overdue|length }}</span>
+      </div>
+      <div class="task-list">
+        {% for task in overdue %}{{ task_row(task, day) }}{% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="panel today-tasks">
+    <div class="panel-head">
+      <div>
+        <h2>Задачи на сегодня</h2>
+        <p class="hint">{{ progress.done }} из {{ progress.total }} выполнено</p>
+      </div>
+      <a class="hint link" href="{{ url_for('main.tasks', view='list') }}">Все задачи →</a>
+    </div>
+
+    {% if today_tasks %}
+      <div class="task-list">
+        {% for task in today_tasks %}{{ task_row(task, day) }}{% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+        </div>
+        <h3>На сегодня задач нет</h3>
+        <p>Добавьте 1–3 дела с датой «сегодня» — и прогресс появится здесь.</p>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('main.task_new', due=day.isoformat()) }}">Добавить задачу</a>
+      </div>
+    {% endif %}
+
+    {% if completed_today %}
+      <div class="done-strip">
+        <span class="done-strip-label">Сделано сегодня:</span>
+        {% for task in completed_today %}
+          <span class="done-chip">{{ task.title }}</span>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+
+  {% if in_progress or undated %}
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Ещё в работе</h2>
+          <p class="hint">Задачи без срока и на ближайшие дни</p>
+        </div>
+        <a class="hint link" href="{{ url_for('main.tasks') }}">Канбан →</a>
+      </div>
+      <div class="task-list">
+        {% for task in in_progress %}{{ task_row(task, day) }}{% endfor %}
+        {% for task in undated %}{{ task_row(task, day) }}{% endfor %}
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

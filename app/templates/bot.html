@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Бот — Фокус{% endblock %}
+{% block topbar %}Командная строка{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Быстрые команды</p>
+      <h1>Бот «Фокус»</h1>
+      <p class="subtitle">Добавляйте задачи и отмечайте состояние текстом — без похода по меню.</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-ghost" href="{{ url_for('main.tasks', view='board') }}">К задачам</a>
+      <a class="btn btn-primary" href="{{ url_for('main.task_new') }}">Новая задача</a>
+    </div>
+  </div>
+
+  <div class="bot-layout">
+    <section class="panel chat-panel">
+      <div class="panel-head">
+        <div class="chat-title">
+          <span class="chat-avatar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 7V4M8 4h8"/><path d="M9 12.5h.01M15 12.5h.01" stroke-width="2.6" stroke-linecap="round"/><path d="M9.5 16h5"/></svg>
+          </span>
+          <div>
+            <h2>Диалог</h2>
+            <p class="hint"><span class="status-dot"></span> онлайн · понимает 6 команд</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-log" data-chat-log>
+        <div class="chat-message bot">
+          <div class="bubble">
+            Привет! Я помогу с задачами и настроением. Напишите «помощь», чтобы увидеть команды.
+          </div>
+        </div>
+        {% for item in history %}
+          <div class="chat-message user">
+            <div class="bubble">{{ item.text }}</div>
+          </div>
+          <div class="chat-message bot">
+            <div class="bubble">{{ item.reply }}</div>
+            <span class="bubble-time">{{ item.created_at|dt('%H:%M') }}</span>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="chat-chips">
+        <button class="chip" type="button" data-command="покажи задачи">покажи задачи</button>
+        <button class="chip" type="button" data-command="добавь задачу Позвонить маме завтра">добавь задачу … завтра</button>
+        <button class="chip" type="button" data-command="настроение 4 2">настроение 4 2</button>
+        <button class="chip" type="button" data-command="помощь">помощь</button>
+      </div>
+
+      <form class="chat-form" method="post" action="{{ url_for('main.bot') }}" data-chat-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="sr-only" for="command">Команда</label>
+        <input id="command" name="text" type="text" autocomplete="off" maxlength="500"
+               placeholder="Например: добавь задачу Купить хлеб сегодня" required>
+        <button class="btn btn-primary" type="submit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7Z"/></svg>
+          Отправить
+        </button>
+      </form>
+    </section>
+
+    <aside class="bot-aside">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Что я умею</h2>
+            <p class="hint">Команды можно писать строчными буквами</p>
+          </div>
+        </div>
+        <ul class="command-list">
+          <li>
+            <code>добавь задачу &lt;текст&gt; [сегодня|завтра|дд.мм]</code>
+            <span>Создаёт задачу. Срок можно not указывать.</span>
+          </li>
+          <li><code>покажи задачи</code><span>Показывает до 10 открытых задач с номерами.</span></li>
+          <li><code>выполнено &lt;id&gt;</code><span>Закрывает задачу по номеру.</span></li>
+          <li><code>удали &lt;id&gt;</code><span>Удаляет задачу по номеру.</span></li>
+          <li><code>настроение &lt;1–5&gt; &lt;1–5&gt;</code><span>Настроение и стресс за сегодня.</span></li>
+          <li><code>помощь</code><span>Показывает эту подсказку.</span></li>
+        </ul>
+      </section>
+
+      <section class="panel hint-panel">
+        <h2>Границы MVP</h2>
+        <p class="hint">
+          Это не GPT: бот разбирает заранее описанные команды. На неизвестную фразу он ответит
+          «Я Вас не понял». Голосовые напоминания и push-уведомления — в следующих версиях.
+        </p>
+      </section>
+    </aside>
+  </div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/bot.js', v='2') }}"></script>
+{% endblock %}

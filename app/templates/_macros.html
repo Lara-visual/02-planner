@@ -1,0 +1,98 @@
+{% macro project_chip(task) -%}
+  {% if task.project %}
+    <span class="project-chip"><i style="background: {{ task.project.color }}"></i>{{ task.project.name }}</span>
+  {% endif %}
+{%- endmacro %}
+
+{% macro due_label(task, today) -%}
+  {% if task.due_date %}
+    {% if task.due_date == today %}
+      <span class="meta-item due-today">Сегодня</span>
+    {% elif task.due_date < today and task.status != 'done' %}
+      <span class="meta-item due-overdue">Просрочено · {{ task.due_date|dt }}</span>
+    {% elif task.due_date == tomorrow_date %}
+      <span class="meta-item">Завтра</span>
+    {% else %}
+      <span class="meta-item">{{ task.due_date|dt }}</span>
+    {% endif %}
+  {% endif %}
+{%- endmacro %}
+
+{% macro task_card(task, today) -%}
+  <article class="task-card {{ 'is-done' if task.status == 'done' }} {{ 'is-overdue' if task.is_overdue }}"
+           data-task-id="{{ task.id }}" data-status="{{ task.status }}" draggable="true" title="Можно перетащить в другую колонку">
+    <div class="task-card-top">
+      {{ project_chip(task) }}
+      <span class="priority-dot p-{{ task.priority }}" title="Приоритет: {{ task.priority|priority_ru }}"></span>
+    </div>
+    <h3 class="task-card-title">{{ task.title }}</h3>
+    {% if task.description %}
+      <p class="task-card-desc">{{ task.description|truncate(80) }}</p>
+    {% endif %}
+    <div class="task-card-meta">
+      {{ due_label(task, today) }}
+      {% if task.reminder_time %}
+        <span class="meta-item reminder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+          {{ task.reminder_time }}
+        </span>
+      {% endif %}
+    </div>
+    <div class="task-card-actions">
+      {% if task.status != 'done' %}
+        <form method="post" action="{{ url_for('main.task_done', task_id=task.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ request.path }}{{ '?' + request.query_string.decode() if request.query_string else '' }}">
+          <button class="icon-action done-action" type="submit" title="Выполнить" aria-label="Выполнить задачу">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12l5 5L20 7"/></svg>
+          </button>
+        </form>
+      {% endif %}
+      <button class="icon-action" type="button" data-speak-text="{{ task.title }}" title="Озвучить" aria-label="Озвучить задачу">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M17 8a5 5 0 0 1 0 8"/></svg>
+      </button>
+      <a class="icon-action" href="{{ url_for('main.task_edit', task_id=task.id) }}" title="Редактировать" aria-label="Редактировать задачу">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4l11-11a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="M13.5 6.5l4 4"/></svg>
+      </a>
+    </div>
+  </article>
+{%- endmacro %}
+
+{% macro task_row(task, today) -%}
+  <div class="task-row {{ 'is-done' if task.status == 'done' }} {{ 'is-overdue' if task.is_overdue }}" data-task-id="{{ task.id }}">
+    {% if task.status == 'done' %}
+      <span class="check-bubble is-checked" aria-label="Выполнено">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5L20 7"/></svg>
+      </span>
+    {% else %}
+      <form method="post" action="{{ url_for('main.task_done', task_id=task.id) }}" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.path }}{{ '?' + request.query_string.decode() if request.query_string else '' }}">
+        <button class="check-bubble" type="submit" title="Отметить выполненной" aria-label="Отметить выполненной">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5L20 7"/></svg>
+        </button>
+      </form>
+    {% endif %}
+
+    <div class="task-row-body">
+      <a class="task-row-title" href="{{ url_for('main.task_edit', task_id=task.id) }}">{{ task.title }}</a>
+      <div class="task-row-meta">
+        {{ project_chip(task) }}
+        <span class="priority-text p-{{ task.priority }}">{{ task.priority|priority_ru }}</span>
+        {{ due_label(task, today) }}
+        {% if task.reminder_time %}<span class="meta-item reminder">{{ task.reminder_time }}</span>{% endif %}
+      </div>
+    </div>
+
+    <span class="status-pill status-{{ task.status }}">{{ task.status|status_ru }}</span>
+
+    <div class="task-row-actions">
+      <button class="icon-action" type="button" data-speak-text="{{ task.title }}" title="Озвучить" aria-label="Озвучить задачу">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M17 8a5 5 0 0 1 0 8"/></svg>
+      </button>
+      <a class="icon-action" href="{{ url_for('main.task_edit', task_id=task.id) }}" title="Редактировать" aria-label="Редактировать задачу">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4l11-11a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="M13.5 6.5l4 4"/></svg>
+      </a>
+    </div>
+  </div>
+{%- endmacro %}

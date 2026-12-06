@@ -1,0 +1,50 @@
+{
+  "name": "Фокус — личный планировщик",
+  "short_name": "Фокус",
+  "description": "Планировщик задач и дневник настроения с рекомендациями по нагрузке.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4f3fb",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "/static/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/img/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Сегодня",
+      "url": "/",
+      "description": "План на сегодня"
+    },
+    {
+      "name": "Новая задача",
+      "url": "/tasks/new",
+      "description": "Добавить задачу"
+    },
+    {
+      "name": "Настроение",
+      "url": "/mood",
+      "description": "Отметить состояние"
+    }
+  ]
+}

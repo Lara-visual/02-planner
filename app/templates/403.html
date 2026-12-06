@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Доступ запрещён — Фокус{% endblock %}
+{% block content %}
+  <div class="error-page">
+    <div>
+      <div class="error-code">403</div>
+      <h1>Доступ запрещён</h1>
+      <p>Это данные другого аккаунта. Вернитесь на свою главную страницу.</p>
+      <a class="btn btn-primary" href="{{ url_for('main.today') }}">На сегодня</a>
+    </div>
+  </div>
+{% endblock %}

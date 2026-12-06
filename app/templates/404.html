@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Страница не найдена — Фокус{% endblock %}
+{% block content %}
+  <div class="error-page">
+    <div>
+      <div class="error-code">404</div>
+      <h1>Страница не найдена</h1>
+      <p>Возможно, ссылка устарела или задача была удалена. Вернитесь на главную и продолжите планирование.</p>
+      <a class="btn btn-primary" href="{{ url_for('main.today') }}">На сегодня</a>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}Настройки — Фокус{% endblock %}
+{% block topbar %}Настройки{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Аккаунт и данные</p>
+      <h1>Настройки</h1>
+      <p class="subtitle">Тема, напоминания, проекты, экспорт и очистка данных.</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-ghost" href="{{ url_for('main.export_json') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+        Экспорт JSON
+      </a>
+    </div>
+  </div>
+
+  <div class="settings-grid">
+    <section class="panel">
+      <div class="profile-head">
+        <span class="avatar avatar-lg">{{ current_user.name|initials }}</span>
+        <div>
+          <h2>{{ current_user.name }}</h2>
+          <p class="hint">{{ current_user.email }}</p>
+        </div>
+      </div>
+
+      <form method="post" action="{{ url_for('main.settings') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="profile">
+        <div class="field">
+          <label for="name">Имя</label>
+          <input id="name" name="name" type="text" required minlength="2" value="{{ current_user.name }}">
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Сохранить имя</button>
+        </div>
+      </form>
+
+      <div class="divider"></div>
+
+      <form method="post" action="{{ url_for('main.settings') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="password">
+        <h3 class="form-section-title">Смена пароля</h3>
+        <div class="auth-form">
+          <div class="field">
+            <label for="current_password">Текущий пароль</label>
+            <input id="current_password" name="current_password" type="password" autocomplete="current-password" required>
+          </div>
+          <div class="field">
+            <label for="new_password">Новый пароль</label>
+            <input id="new_password" name="new_password" type="password" autocomplete="new-password" minlength="6" required>
+          </div>
+          <div class="field">
+            <label for="confirm_password">Повторите новый пароль</label>
+            <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" minlength="6" required>
+          </div>
+          <button class="btn btn-ghost" type="submit">Изменить пароль</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Внешний вид и напоминания</h2>
+      <p class="hint">Тема сохраняется в аккаунте и на этом устройстве.</p>
+
+      <form method="post" action="{{ url_for('main.settings') }}" class="prefs-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="preferences">
+
+        <fieldset class="theme-choices">
+          <legend>Тема</legend>
+          <label class="theme-option">
+            <input type="radio" name="theme" value="light" {{ 'checked' if current_user.theme == 'light' }}>
+            <span class="theme-preview theme-light">
+              <i></i><i></i><i></i>
+            </span>
+            <span>Светлая</span>
+          </label>
+          <label class="theme-option">
+            <input type="radio" name="theme" value="dark" {{ 'checked' if current_user.theme == 'dark' }}>
+            <span class="theme-preview theme-dark">
+              <i></i><i></i><i></i>
+            </span>
+            <span>Тёмная</span>
+          </label>
+        </fieldset>
+
+        <label class="check-row">
+          <input type="checkbox" name="reminders_enabled" value="1" {{ 'checked' if current_user.reminders_enabled }}>
+          Показывать напоминания и время задач
+        </label>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Сохранить настройки</button>
+        </div>
+      </form>
+
+      <div class="divider"></div>
+
+      <div class="pwa-box">
+        <div>
+          <h3 class="form-section-title">Установить приложение</h3>
+          <p class="hint">Работает офлайн: задачи и настройки остаются под рукой. Установите «Фокус» на домашний экран.</p>
+        </div>
+        <button class="btn btn-soft" type="button" data-install-pwa>Установить</button>
+      </div>
+    </section>
+
+    <section class="panel panel-wide">
+      <div class="panel-head">
+        <div>
+          <h2>Проекты</h2>
+          <p class="hint">Группируйте задачи по направлениям. Проект «Личное» удалить нельзя.</p>
+        </div>
+        <span class="badge badge-soft">{{ projects|length }}</span>
+      </div>
+
+      <form method="post" action="{{ url_for('main.settings') }}" class="project-create">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="project_create">
+        <div class="field">
+          <label for="new-project">Новый проект</label>
+          <input id="new-project" name="name" type="text" required minlength="2" placeholder="Например, Здоровье">
+        </div>
+        <div class="field color-field">
+          <label for="new-color">Цвет</label>
+          <input id="new-color" type="color" name="color" value="#6366f1">
+        </div>
+        <button class="btn btn-primary" type="submit">Добавить</button>
+      </form>
+
+      <div class="project-list">
+        {% for project in projects %}
+          <div class="project-item">
+            <form method="post" action="{{ url_for('main.settings') }}" class="project-update">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="project_update">
+              <input type="hidden" name="project_id" value="{{ project.id }}">
+              <input type="color" name="color" value="{{ project.color }}" aria-label="Цвет проекта">
+              <input type="text" name="name" value="{{ project.name }}" required minlength="2" aria-label="Название проекта">
+              {% if project.is_default %}<span class="badge badge-brand">по умолчанию</span>{% endif %}
+              <span class="project-task-count">{{ project.tasks }} {{ project.tasks|plural('задача', 'задачи', 'задач') }}</span>
+              <button class="btn btn-ghost btn-sm" type="submit">Сохранить</button>
+            </form>
+            {% if not project.is_default %}
+              <form method="post" action="{{ url_for('main.settings') }}" class="project-delete"
+                    data-confirm="Удалить проект «{{ project.name }}»? Задачи перейдут в «Личное».">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="project_delete">
+                <input type="hidden" name="project_id" value="{{ project.id }}">
+                <button class="icon-action danger" type="submit" title="Удалить проект" aria-label="Удалить проект">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></svg>
+                </button>
+              </form>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel panel-wide danger-zone">
+      <div class="panel-head">
+        <div>
+          <h2>Данные</h2>
+          <p class="hint">В аккаунте: {{ counts.tasks }} {{ counts.tasks|plural('задача', 'задачи', 'задач') }}, {{ counts.moods }} отметок настроения, {{ counts.commands }} команд бота.</p>
+        </div>
+      </div>
+
+      <div class="data-actions">
+        <a class="btn btn-ghost" href="{{ url_for('main.export_json') }}">Скачать резервную копию</a>
+        <form method="post" action="{{ url_for('main.settings') }}"
+              data-confirm="Удалить все задачи, отметки настроения и историю бота? Аккаунт останется.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="clear_data">
+          <input type="hidden" name="confirm" value="yes">
+          <button class="btn btn-danger" type="submit">Очистить все данные</button>
+        </form>
+      </div>
+      <p class="hint">Очистка не удаляет аккаунт и проекты. Действие необратимо.</p>
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Настроение — Фокус{% endblock %}
+{% block topbar %}Настроение{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">{{ day|wd }} · {{ day|ru_date }}</p>
+      <h1>Настроение и стресс</h1>
+      <p class="subtitle">Отмечайте состояние раз в день — рекомендации станут точнее.</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-ghost" href="{{ url_for('main.stats') }}">Статистика</a>
+      <a class="btn btn-primary" href="{{ url_for('main.today') }}">На сегодня</a>
+    </div>
+  </div>
+
+  <div class="mood-layout">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>{{ 'Отметка за сегодня' if entry_today else 'Новая отметка' }}</h2>
+          <p class="hint">{{ entry_today.note if entry_today and entry_today.note else 'Одна запись на дату: повторное сохранение обновит её.' }}</p>
+        </div>
+        {% if entry_today %}<span class="badge badge-brand">{{ entry_today.mood|mood_face }} {{ entry_today.mood }}/5</span>{% endif %}
+      </div>
+
+      <form method="post" action="{{ url_for('main.mood') }}" class="mood-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ url_for('main.mood') }}">
+
+        <div class="field">
+          <label for="date">Дата</label>
+          <input id="date" name="date" type="date" max="{{ day.isoformat() }}"
+                 value="{{ entry_today.date.isoformat() if entry_today else day.isoformat() }}">
+        </div>
+
+        <fieldset class="mood-fieldset">
+          <legend>Настроение</legend>
+          <div class="mood-scale mood-scale-lg">
+            {% for value in [1, 2, 3, 4, 5] %}
+              <label class="mood-choice">
+                <input type="radio" name="mood" value="{{ value }}" required
+                       {{ 'checked' if (entry_today and entry_today.mood == value) or (not entry_today and value == 3) }}>
+                <span><b>{{ value|mood_face }}</b><em>{{ value }}</em></span>
+              </label>
+            {% endfor %}
+          </div>
+          <div class="scale-hint"><span>Тяжело</span><span>Отлично</span></div>
+        </fieldset>
+
+        <fieldset class="mood-fieldset">
+          <legend>Уровень стресса</legend>
+          <div class="stress-scale stress-scale-lg">
+            {% for value in [1, 2, 3, 4, 5] %}
+              <label class="stress-choice stress-{{ value }}">
+                <input type="radio" name="stress" value="{{ value }}" required
+                       {{ 'checked' if (entry_today and entry_today.stress == value) or (not entry_today and value == 3) }}>
+                <span>{{ value }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          <div class="scale-hint"><span>Спокойно</span><span>Очень много</span></div>
+        </fieldset>
+
+        <div class="field">
+          <label for="note">Заметка <span class="hint">(необязательно)</span></label>
+          <textarea id="note" name="note" maxlength="500" rows="3"
+                    placeholder="Что повлияло на состояние: сон, встречи, дедлайны">{{ entry_today.note if entry_today else '' }}</textarea>
+        </div>
+
+        <button class="btn btn-primary" type="submit">{{ 'Обновить отметку' if entry_today else 'Сохранить отметку' }}</button>
+      </form>
+    </section>
+
+    <aside class="mood-aside">
+      <section class="panel recommendation tone-{{ recommendation.tone }}">
+        <div class="recommendation-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+        </div>
+        <div>
+          <p class="eyebrow">Рекомендация</p>
+          <h2>{{ recommendation.title }}</h2>
+          <p>{{ recommendation.text }}</p>
+        </div>
+      </section>
+
+      <section class="panel mini-stats-panel">
+        <h2>Средние за 14 дней</h2>
+        <div class="mini-stats">
+          <div class="mini-stat">
+            <span>Настроение</span>
+            <strong>{{ averages.mood if averages.mood is not none else '—' }}<small>/5</small></strong>
+          </div>
+          <div class="mini-stat">
+            <span>Стресс</span>
+            <strong>{{ averages.stress if averages.stress is not none else '—' }}<small>/5</small></strong>
+          </div>
+          <div class="mini-stat wide">
+            <span>Отметок</span>
+            <strong>{{ averages.count }} {{ averages.count|plural('день', 'дня', 'дней') }}</strong>
+          </div>
+        </div>
+        <p class="hint">График ниже показывает, как состояние связано с выполненными задачами.</p>
+      </section>
+    </aside>
+  </div>
+
+  <section class="panel chart-panel">
+    <div class="panel-head">
+      <div>
+        <h2>14 дней: задачи и настроение</h2>
+        <p class="hint">Столбики — выполненные задачи, линия — настроение от 1 до 5</p>
+      </div>
+      <div class="chart-legend">
+        <span><i class="legend-bar"></i>Задачи</span>
+        <span><i class="legend-line"></i>Настроение</span>
+      </div>
+    </div>
+
+    <div class="chart-wrap">
+      <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="График выполненных задач и настроения за 14 дней">
+        {% for level in [0, 1, 2, 3, 4] %}
+          <line class="chart-grid" x1="{{ chart.left }}" y1="{{ chart.top + (chart.plot_bottom - chart.top) * level / 4 }}"
+                x2="{{ chart.width - chart.right }}" y2="{{ chart.top + (chart.plot_bottom - chart.top) * level / 4 }}"/>
+        {% endfor %}
+
+        <text class="chart-y" x="{{ chart.left - 6 }}" y="{{ chart.top + 4 }}" text-anchor="end">{{ chart.max_done }}</text>
+        <text class="chart-y" x="{{ chart.left - 6 }}" y="{{ chart.plot_bottom + 4 }}" text-anchor="end">0</text>
+
+        {% for bar in chart.bars %}
+          <g>
+            <rect class="chart-bar {{ 'is-today' if bar.is_today }}" x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.w }}" height="{{ bar.h }}" rx="4">
+              <title>{{ bar.label }}: {{ bar.done }} выполнено</title>
+            </rect>
+            {% if loop.index0 % 2 == 0 or bar.is_today %}
+              <text class="chart-x {{ 'is-today' if bar.is_today }}" x="{{ bar.x + bar.w / 2 }}" y="{{ chart.plot_bottom + 18 }}" text-anchor="middle">{{ bar.label }}</text>
+            {% endif %}
+          </g>
+        {% endfor %}
+
+        {% if chart.line %}
+          <polyline class="chart-line" points="{{ chart.line }}"/>
+          {% for dot in chart.dots %}
+            <circle class="chart-dot" cx="{{ dot.x }}" cy="{{ dot.y }}" r="4">
+              <title>{{ dot.label }}: настроение {{ dot.mood }}/5</title>
+            </circle>
+          {% endfor %}
+        {% endif %}
+      </svg>
+    </div>
+    {% if not chart.line %}
+      <p class="hint chart-empty">Отметьте настроение хотя бы один день, чтобы появилась линия.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Дневник</h2>
+        <p class="hint">Последние 31 запись</p>
+      </div>
+      <span class="badge badge-soft">{{ entries|length }}</span>
+    </div>
+
+    {% if entries %}
+      <div class="mood-journal">
+        {% for entry in entries %}
+          <article class="mood-entry {{ 'is-today' if entry.date == day }}">
+            <div class="mood-entry-face">{{ entry.mood|mood_face }}</div>
+            <div class="mood-entry-body">
+              <div class="mood-entry-top">
+                <strong>{{ entry.date|ru_date }}</strong>
+                <span class="mood-entry-weekday">{{ entry.date|wd }}</span>
+                {% if entry.date == day %}<span class="badge badge-brand">сегодня</span>{% endif %}
+              </div>
+              <div class="mood-entry-metrics">
+                <span class="metric-pill mood-pill">Настроение {{ entry.mood }}/5</span>
+                <span class="metric-pill stress-pill">Стресс {{ entry.stress }}/5</span>
+              </div>
+              {% if entry.note %}<p class="mood-entry-note">{{ entry.note }}</p>{% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.2 2.2 1.8 3.5 1.8s2.5-.6 3.5-1.8"/></svg>
+        </div>
+        <h3>Записей пока нет</h3>
+        <p>Поставьте первую отметку — через несколько дней появится динамика.</p>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}
